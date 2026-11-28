@@ -129,6 +129,10 @@ html.light .crumb-chip.active{background:var(--accent);border-color:var(--accent
 .check-box:active{transform:scale(.92);}
 .check-box.att-box{background:rgba(46,204,113,0.08);border-color:rgba(46,204,113,0.25);}
 .check-box.att-box.checked{background:rgba(46,204,113,0.15);border-color:var(--success);color:var(--success);}
+.check-box.late-box{background:rgba(231,76,60,0.08);border-color:rgba(231,76,60,0.3);}
+.check-box.late-box.checked{background:rgba(231,76,60,0.18);border-color:#e74c3c;color:#e74c3c;}
+.student-item.present.late{border-color:rgba(231,76,60,0.4);}
+.late-badge{background:rgba(231,76,60,0.12);border:1px solid rgba(231,76,60,0.3);color:#e74c3c;border-radius:5px;padding:2px 7px;font-size:11px;}
 .gift-slot{flex:1;display:flex;align-items:center;justify-content:center;min-width:38px;}
 .gift-icon{width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;cursor:pointer;transition:transform .15s;user-select:none;}
 .gift-icon:active{transform:scale(.85);}
@@ -451,6 +455,7 @@ body{background:var(--bg)}
 /* lists */
 .student-item,.result-item,.wa-recipient-row{border:0;border-radius:20px;background:var(--surface);padding:12px 14px;box-shadow:none}
 .student-item.present{background:linear-gradient(0deg,rgba(46,204,113,.07),rgba(46,204,113,.07)),var(--surface)}
+.student-item.present.late{background:linear-gradient(0deg,rgba(231,76,60,.08),rgba(231,76,60,.08)),var(--surface)}
 .s-avatar,.result-avatar{width:46px;height:46px;border-radius:16px;background:rgba(79,142,247,.14);color:var(--accent)}
 .action-btn,.export-btn{border:0;border-radius:999px;background:var(--surface2);color:var(--accent)}
 .section-title{font-size:13px;color:var(--text-dim);font-weight:700;letter-spacing:.3px}
@@ -546,6 +551,9 @@ html.light .check-box.gift-box{color:#a8680a;border-color:#c77d0a;}
 html.light .check-box{border-color:rgba(var(--tint),0.5);background:rgba(255,255,255,0.5);}
 html.light .check-box.att-box{background:rgba(31,157,91,0.10);border-color:rgba(31,157,91,0.65);}
 html.light .check-box.att-box.checked{background:#1f9d5b;border-color:#1f9d5b;color:#fff;box-shadow:0 2px 8px rgba(31,157,91,0.35);}
+html.light .check-box.late-box{background:rgba(214,48,49,0.10);border-color:rgba(214,48,49,0.65);}
+html.light .check-box.late-box.checked{background:#d63031;border-color:#d63031;color:#fff;box-shadow:0 2px 8px rgba(214,48,49,0.35);}
+html.light .late-badge{color:#c0392b;}
 html.light .check-box.verse-box{background:rgba(106,73,189,0.10);border-color:rgba(106,73,189,0.65);}
 html.light .check-box.verse-box.checked{background:#6a49bd;border-color:#6a49bd;color:#fff;box-shadow:0 2px 8px rgba(106,73,189,0.35);}
 html.light .check-box.gift-box{background:#d4880f;border-color:#d4880f;color:#fff;box-shadow:0 2px 8px rgba(212,136,15,0.35);}
@@ -860,6 +868,25 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
         </details>
       </div>
 
+      <div class="filter-bar" style="margin-bottom:10px">
+        <details class="filter-acc">
+          <summary class="filter-acc-header">
+            <span class="section-title">⏰ الحضور المتأخر المتصل</span>
+            <span class="filter-acc-right"><span class="filter-acc-value" id="late-value">الكل</span><span class="filter-acc-chevron">⌄</span></span>
+          </summary>
+          <div class="filter-acc-body">
+            <div class="filter-row" id="late-chips">
+              <button class="filter-chip active" onclick="setLateFilter('all',this)">الكل</button>
+              <button class="filter-chip" onclick="setLateFilter(1,this)">اتأخر آخر مرة</button>
+              <button class="filter-chip" onclick="setLateFilter(2,this)">اتأخر آخر مرتين</button>
+              <button class="filter-chip" onclick="setLateFilter(3,this)">اتأخر آخر 3 مرات</button>
+              <button class="filter-chip" onclick="setLateFilter(4,this)">اتأخر آخر 4 مرات</button>
+              <button class="filter-chip" onclick="setLateFilter(5,this)">اتأخر آخر 5 مرات</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
 
       <div class="filter-row" style="margin-bottom:12px"><button class="filter-chip" id="bday-chip-fil" onclick="toggleBdayFilter('fil')">🎂 أعياد ميلاد الشهر</button></div>
       <div class="list-header">
@@ -920,6 +947,25 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
               <button class="filter-chip" onclick="setWaAttendanceFilter(3,this)">حضر آخر 3 مرات</button>
               <button class="filter-chip" onclick="setWaAttendanceFilter(4,this)">حضر آخر 4 مرات</button>
               <button class="filter-chip" onclick="setWaAttendanceFilter(5,this)">حضر آخر 5 مرات</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="filter-bar" style="margin-bottom:12px">
+        <details class="filter-acc">
+          <summary class="filter-acc-header">
+            <span class="section-title">⏰ الحضور المتأخر المتصل</span>
+            <span class="filter-acc-right"><span class="filter-acc-value" id="wa-late-value">الكل</span><span class="filter-acc-chevron">⌄</span></span>
+          </summary>
+          <div class="filter-acc-body">
+            <div class="filter-row" id="wa-late-chips">
+              <button class="filter-chip active" onclick="setWaLateFilter('all',this)">الكل</button>
+              <button class="filter-chip" onclick="setWaLateFilter(1,this)">اتأخر آخر مرة</button>
+              <button class="filter-chip" onclick="setWaLateFilter(2,this)">اتأخر آخر مرتين</button>
+              <button class="filter-chip" onclick="setWaLateFilter(3,this)">اتأخر آخر 3 مرات</button>
+              <button class="filter-chip" onclick="setWaLateFilter(4,this)">اتأخر آخر 4 مرات</button>
+              <button class="filter-chip" onclick="setWaLateFilter(5,this)">اتأخر آخر 5 مرات</button>
             </div>
           </div>
         </details>
@@ -2412,6 +2458,7 @@ function searchStudentsFuzzy(list, normalizedQuery) {
 }
 let allStudents = [], todayAttendance = {}, allAttendance = {};
 let todayAttendanceTime = {};
+let todayLate = {}, allLate = {};
 let todayListSortOrder = "first";
 function tsToMillis(ts) {
   if (!ts) return Date.now();
@@ -2516,7 +2563,7 @@ let editGenderManuallySet = false;
 let ownServantUnsub = null;
 let servantsUnsub = null;
 let explicitAuthAction = false;
-let absenceFilter = "all", attendanceFilter = "all", noteFilter = "all";
+let absenceFilter = "all", attendanceFilter = "all", noteFilter = "all", lateFilter = "all";
 let classFilter = "all";
 let currentClassTab = localStorage.getItem("e3taty_attendanceClassTab") || "";
 let allClasses = [];
@@ -4079,6 +4126,7 @@ const IMP_SKIP_RE = /^(مستر|الاجمالي|اجمالي|المجموع|م�
 const IMP_NO = /^(0|false|غ|غايب|غايبه|غياب|absent|a|لا|no|-|—|×)$/;
 const IMP_VERSE_LBL = /^(ايه|الايه|تسميع|التسميع|سماع|السماع)$/;
 const IMP_ATT_LBL = /^(حضور|الحضور|حاضر|حاضره)$/;
+const IMP_LATE_LBL = /^(متاخر|متاخره|المتاخر|حضور متاخر|حضور متاخره|تاخير)$/;
 const impWeekKey = (y, m, d) => {
   const dt = new Date(y, m - 1, d, 12);
   dt.setDate(dt.getDate() - (dt.getDay() + 1) % 7 + 5);
@@ -4166,6 +4214,10 @@ function impAnalyzeSheet(aoa) {
         lab = "verse";
         break;
       }
+      if (IMP_LATE_LBL.test(t)) {
+        lab = "late";
+        break;
+      }
       if (IMP_ATT_LBL.test(t)) {
         lab = "att";
         break;
@@ -4175,7 +4227,7 @@ function impAnalyzeSheet(aoa) {
     if (dt) {
       last = dt;
       if (new Date(dt.y, dt.m - 1, dt.d, 12).getDay() !== 4) shifted = true;
-      (lab === "verse" ? verseCols : attCols).push({ c, key: impWeekKey(dt.y, dt.m, dt.d) });
+      (lab === "verse" ? verseCols : attCols).push({ c, key: impWeekKey(dt.y, dt.m, dt.d), late: lab === "late" });
     } else last = null;
   }
   const hasProfile = ["phone", "mPhone", "mName", "father", "others", "notes", "confessor", "school", "parent", "cls"].some((k) => col[k] != null);
@@ -4345,7 +4397,9 @@ window.handleImportFile = async (e) => {
         }
         people++;
         hits.forEach((a) => {
-          if (!recs.has(id + "|" + a.key)) recs.set(id + "|" + a.key, { sid: id, date: a.key });
+          const rk = id + "|" + a.key;
+          if (!recs.has(rk)) recs.set(rk, { sid: id, date: a.key, late: !!a.late });
+          else if (a.late) recs.get(rk).late = true;
         });
       }
       const ds = [...new Set(sh.attCols.map((a) => a.key))].sort();
@@ -4451,7 +4505,8 @@ window.confirmImport = async () => {
       classSection: clsOfId.get(a.sid) || "",
       timestamp: Timestamp.fromDate(/* @__PURE__ */ new Date(a.date + "T12:00:00")),
       byUid: currentUid || "",
-      byName: currentName || ""
+      byName: currentName || "",
+      ...a.late ? { late: true } : {}
     })));
     for (let i = 0; i < ops.length; i += 400) {
       const batch = writeBatch(db);
@@ -4584,7 +4639,7 @@ window.renderStudentsList = renderStudentsList;
 let waGenderFilter = "all";
 let waGroupFilter = "all";
 let waAbsenceFilter = "all";
-let waAttendanceFilter = "all";
+let waAttendanceFilter = "all", waLateFilter = "all";
 let waChecked = /* @__PURE__ */ new Set();
 let waQueue = [];
 let waQueueIndex = 0;
@@ -4773,6 +4828,11 @@ function waRecipientsSource() {
       return !!((_a = allAttendance[d]) == null ? void 0 : _a[s.id]);
     }));
   }
+  if (waLateFilter !== "all" && dates.length > 0) {
+    const n = parseInt(waLateFilter);
+    const lastDates = dates.slice(-n);
+    list = list.filter((s) => lastDates.length === n && lastDates.every((d) => !!(allLate[d] && allLate[d][s.id])));
+  }
   if (waGroupFilter === "notAdded") {
     list = list.filter((s) => !s.waGroupAdded);
   } else if (waGroupFilter === "added") {
@@ -4807,10 +4867,20 @@ window.setWaGroupFilter = (val, btn) => {
   waChecked = new Set(waRecipientsSource().filter(waHasPhone).map((s) => s.id));
   renderWaRecipientsList();
 };
+window.setWaLateFilter = (v, btn) => {
+  var _a;
+  waLateFilter = v;
+  document.querySelectorAll("#wa-late-chips .filter-chip").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("wa-late-value").textContent = btn.textContent.trim();
+  (_a = btn.closest("details")) == null ? void 0 : _a.removeAttribute("open");
+  waChecked = new Set(waRecipientsSource().filter(waHasPhone).map((s) => s.id));
+  renderWaRecipientsList();
+};
 window.renderWaRecipientsList = renderWaRecipientsList;
 function renderWaRecipientsList() {
   const cont = document.getElementById("wa-recipients-list");
-  const waNeedAtt = waAbsenceFilter !== "all" || waAttendanceFilter !== "all";
+  const waNeedAtt = waAbsenceFilter !== "all" || waAttendanceFilter !== "all" || waLateFilter !== "all";
   if (waNeedAtt && recentAttWeeks < filterWeeks()) {
     cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري التحميل…</div>`;
     ensureRecentAttendance(filterWeeks()).then(() => {
@@ -5039,15 +5109,22 @@ async function refreshTodayAttendanceIfStale() {
   const today = todayKey();
   const snap = await countedGetDocs(todayQuery("attendance", today), "attendance (اليوم - تجديد للفلاتر)");
   const prev = allAttendance[today] || {}, fresh = {};
+  const prevLate = allLate[today] || {}, freshLate = {};
   snap.docs.forEach((d) => {
     fresh[d.data().studentId] = d.id;
+    if (d.data().late) freshLate[d.data().studentId] = true;
   });
-  for (const id in prev) if (outsideAllowed(id) && !fresh[id]) fresh[id] = prev[id];
+  for (const id in prev) if (outsideAllowed(id) && !fresh[id]) {
+    fresh[id] = prev[id];
+    if (prevLate[id]) freshLate[id] = true;
+  }
   if (Object.keys(fresh).length) allAttendance[today] = fresh;
   else delete allAttendance[today];
+  if (Object.keys(freshLate).length) allLate[today] = freshLate;
+  else delete allLate[today];
   todayAttSyncAt = Date.now();
 }
-const filterWeeks = () => Math.max(parseInt(absenceFilter) || 0, parseInt(attendanceFilter) || 0, parseInt(waAbsenceFilter) || 0, parseInt(waAttendanceFilter) || 0) + 2;
+const filterWeeks = () => Math.max(parseInt(absenceFilter) || 0, parseInt(attendanceFilter) || 0, parseInt(waAbsenceFilter) || 0, parseInt(waAttendanceFilter) || 0, parseInt(lateFilter) || 0, parseInt(waLateFilter) || 0) + 2;
 const ATT_CACHE_KEY = "att_recent_cache_v1";
 let attLoadP = Promise.resolve();
 function ensureRecentAttendance(weeks) {
@@ -5080,6 +5157,7 @@ async function _ensureRecentAttendance(weeks) {
   const scope = readScopeClasses(), scopeKey = scope.join(",");
   const fresh = !!(c && c.data && c.from && c.from <= fromKey && c.through && (c.scope || "") === scopeKey && Date.now() - (c.fullTs || 0) < 7 * 24 * 3600 * 1e3);
   const data = fresh ? c.data : {};
+  const lateData = fresh && c.late ? c.late : {};
   const qFrom = fresh ? c.through : fromKey;
   let snap, usedKey = scopeKey;
   try {
@@ -5092,41 +5170,55 @@ async function _ensureRecentAttendance(weeks) {
     usedKey = "";
   }
   for (const k of Object.keys(data)) if (k >= qFrom) delete data[k];
+  for (const k of Object.keys(lateData)) if (k >= qFrom) delete lateData[k];
   snap.docs.forEach((x) => {
     const v = x.data();
     if (!data[v.date]) data[v.date] = {};
     data[v.date][v.studentId] = x.id;
+    if (v.late) {
+      if (!lateData[v.date]) lateData[v.date] = {};
+      lateData[v.date][v.studentId] = true;
+    }
   });
   for (const k in data) {
     if (k < fromKey) continue;
     if (k === nowKey && todayAttendanceUnsub) continue;
     allAttendance[k] = { ...data[k] };
+    allLate[k] = { ...(lateData[k] || {}) };
   }
   todayAttSyncAt = Date.now();
-  idbSet(ATT_CACHE_KEY + "@" + scopeKey0, JSON.stringify({ from: fresh ? c.from : fromKey, through: nowKey, fullTs: fresh ? c.fullTs : Date.now(), scope: usedKey, data }));
+  idbSet(ATT_CACHE_KEY + "@" + scopeKey0, JSON.stringify({ from: fresh ? c.from : fromKey, through: nowKey, fullTs: fresh ? c.fullTs : Date.now(), scope: usedKey, data, late: lateData }));
   recentAttWeeks = weeks;
 }
 const studentHist = {};
 async function loadStudentHist(id) {
   const hs = currentRole !== "admin" ? readScopeClasses() : [];
   const a = await countedGetDocs(hs.length ? query(collection(db, "attendance"), where("studentId", "==", id), where("classSection", "in", hs)) : query(collection(db, "attendance"), where("studentId", "==", id)), "attendance (بروفايل مخدوم)");
-  const H = { att: {}, ts: Date.now() };
+  const H = { att: {}, late: {}, ts: Date.now() };
   a.docs.forEach((x) => {
     H.att[x.data().date] = x.id;
+    if (x.data().late) H.late[x.data().date] = true;
   });
   studentHist[id] = H;
 }
 async function loadAllAttendance() {
   const snap = await countedGetDocs(collection(db, "attendance"), "attendance (الكل - غير مستخدمة)");
   allAttendance = {};
+  allLate = {};
   todayAttendance = {};
   todayAttendanceTime = {};
+  todayLate = {};
   const today = todayKey();
   snap.docs.forEach((d) => {
     const data = d.data();
     if (!allAttendance[data.date]) allAttendance[data.date] = {};
     allAttendance[data.date][data.studentId] = d.id;
+    if (data.late) {
+      if (!allLate[data.date]) allLate[data.date] = {};
+      allLate[data.date][data.studentId] = true;
+    }
     if (data.date === today) {
+      if (data.late) todayLate[data.studentId] = true;
       todayAttendance[data.studentId] = d.id;
       todayAttendanceTime[data.studentId] = tsToMillis(data.timestamp);
     }
@@ -5178,12 +5270,14 @@ function listenTodayAttendance() {
     todayQuery("attendance", today),
     (snap) => {
       countSnapshotReads("attendance (اليوم - live)", snap);
-      const prevA = todayAttendance, prevAT = todayAttendanceTime;
+      const prevA = todayAttendance, prevAT = todayAttendanceTime, prevL = todayLate;
       todayAttendance = {};
       todayAttendanceTime = {};
       todayAttendanceBy = {};
+      todayLate = {};
       snap.docs.forEach((d) => {
         const x = d.data();
+        if (x.late) todayLate[x.studentId] = true;
         todayAttendance[x.studentId] = d.id;
         todayAttendanceTime[x.studentId] = tsToMillis(x.timestamp);
         if (x.byName) todayAttendanceBy[x.studentId] = x.byName;
@@ -5205,9 +5299,11 @@ function listenTodayAttendance() {
       for (const id in prevA) if (outsideAllowed(id) && !todayAttendance[id]) {
         todayAttendance[id] = prevA[id];
         todayAttendanceTime[id] = prevAT[id];
+        if (prevL[id]) todayLate[id] = true;
       }
       if (!allAttendance[today]) allAttendance[today] = {};
       allAttendance[today] = { ...todayAttendance };
+      allLate[today] = { ...todayLate };
       updateStats();
       renderTodayList();
       if (typeof onManualSearch === "function") onManualSearch();
@@ -5219,23 +5315,42 @@ setInterval(() => {
   if (todayAttendanceUnsub && attListenKey && todayKey() !== attListenKey) {
     todayAttendance = {};
     todayAttendanceTime = {};
+    todayLate = {};
     listenTodayAttendance();
     updateStats();
     renderTodayList();
   }
 }, 60 * 1e3);
-async function markPresent(studentId) {
-  if (todayAttendance[studentId]) return false;
+async function markPresent(studentId, late) {
+  late = !!late;
+  const wasPresent = !!todayAttendance[studentId];
+  if (wasPresent && !!todayLate[studentId] === late) return false;
+  const wasLate = !!todayLate[studentId];
   const attId = todayKey() + "_" + studentId;
   const ref = doc(db, "attendance", attId);
   const day = todayKey();
-  setDoc(ref, { studentId, date: day, classSection: clsOf(studentId), timestamp: serverTimestamp(), byUid: currentUid || "", byName: currentName || "" }).catch((e) => {
+  const payload = { studentId, date: day, classSection: clsOf(studentId), timestamp: serverTimestamp(), byUid: currentUid || "", byName: currentName || "" };
+  if (late) payload.late = true;
+  setDoc(ref, payload).catch((e) => {
     console.error("attendance write failed:", e);
     if (todayAttendance[studentId] === ref.id) {
-      delete todayAttendance[studentId];
-      delete todayAttendanceTime[studentId];
-      delete todayAttendanceBy[studentId];
-      if (allAttendance[day]) delete allAttendance[day][studentId];
+      if (wasPresent) {
+        if (wasLate) {
+          todayLate[studentId] = true;
+          if (!allLate[day]) allLate[day] = {};
+          allLate[day][studentId] = true;
+        } else {
+          delete todayLate[studentId];
+          if (allLate[day]) delete allLate[day][studentId];
+        }
+      } else {
+        delete todayAttendance[studentId];
+        delete todayAttendanceTime[studentId];
+        delete todayAttendanceBy[studentId];
+        delete todayLate[studentId];
+        if (allAttendance[day]) delete allAttendance[day][studentId];
+        if (allLate[day]) delete allLate[day][studentId];
+      }
       updateStats();
       renderTodayList();
     }
@@ -5244,8 +5359,13 @@ async function markPresent(studentId) {
   todayAttendanceBy[studentId] = currentName || "";
   todayAttendance[studentId] = ref.id;
   todayAttendanceTime[studentId] = Date.now();
+  if (late) todayLate[studentId] = true;
+  else delete todayLate[studentId];
   if (!allAttendance[todayKey()]) allAttendance[todayKey()] = {};
   allAttendance[todayKey()][studentId] = ref.id;
+  if (!allLate[todayKey()]) allLate[todayKey()] = {};
+  if (late) allLate[todayKey()][studentId] = true;
+  else delete allLate[todayKey()][studentId];
   updateStats();
   renderTodayList();
   return true;
@@ -5259,7 +5379,9 @@ window.removeAttendance = async (studentId) => {
   if (docId) deleteDoc(doc(db, "attendance", docId)).catch((e) => console.error("attendance delete failed:", e));
   delete todayAttendance[studentId];
   delete todayAttendanceTime[studentId];
+  delete todayLate[studentId];
   if (allAttendance[todayKey()]) delete allAttendance[todayKey()][studentId];
+  if (allLate[todayKey()]) delete allLate[todayKey()][studentId];
   updateStats();
   renderTodayList();
   onManualSearch();
@@ -5300,18 +5422,20 @@ function renderTodayList() {
   }
   cont.innerHTML = sorted.map((s) => {
     const present = !!todayAttendance[s.id];
+    const isLate = present && !!todayLate[s.id];
     const by = present ? todayAttendanceBy[s.id] : "";
     const bad = badKeysOf(s).length > 0;
-    return `<div class="student-item ${present ? "present" : ""}${remoteFlash.has(s.id) ? " remote-flash" : ""}${bad ? " bad-data" : ""}">
+    return `<div class="student-item ${present ? "present" : ""}${isLate ? " late" : ""}${remoteFlash.has(s.id) ? " remote-flash" : ""}${bad ? " bad-data" : ""}">
       ${studentAvatarHTML(s, "s-avatar")}
       <div class="s-info"${bdayOn.att ? ' style="flex:0 1 auto"' : ""}>
         <div class="s-name${bad ? " bad-click" : ""}"${bad ? ` onclick="openBadFix('${s.id}')" title="بيانات خاطئة — اضغط للتصحيح"` : ""}>${eh(s.name)}</div>
         ${bad ? `<div class="bad-tag">🚩 ${eh(badLabelsOf(s).join("، "))}</div>` : ""}
-        ${by || bdayOn.att ? `<div class="s-sub">${bdayOn.att ? bdayLabel(s) + (by ? " · " : "") : ""}${by ? "✔ " + String(by).replace(/&/g, "&amp;").replace(/</g, "&lt;") : ""}</div>` : ""}
+        ${by || bdayOn.att || isLate ? `<div class="s-sub">${bdayOn.att ? bdayLabel(s) + (by || isLate ? " · " : "") : ""}${isLate ? "⏰ متأخر" + (by ? " · " : "") : ""}${by ? "✔ " + String(by).replace(/&/g, "&amp;").replace(/</g, "&lt;") : ""}</div>` : ""}
       </div>
       ${bdayOn.att ? `<div class="gift-slot">${giftTaken(s) ? `<div class="check-box gift-box checked" title="استلم الهدية — اضغط للإلغاء" onclick="toggleGift('${s.id}')">✓</div>` : `<div class="gift-icon" title="اضغط لتسجيل استلام الهدية" onclick="toggleGift('${s.id}')">🎁</div>`}</div>` : ""}
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-        <div class="check-box att-box${present ? " checked" : ""}" onclick="${present ? `removeAttendance('${s.id}')` : `quickToggleAttendance('${s.id}')`}">${present ? "✓" : ""}</div>
+        <div class="check-box late-box${isLate ? " checked" : ""}" title="حضر متأخر" onclick="${isLate ? `removeAttendance('${s.id}')` : `quickToggleAttendance('${s.id}',true)`}">${isLate ? "✓" : ""}</div>
+        <div class="check-box att-box${present && !isLate ? " checked" : ""}" title="حضر في الميعاد" onclick="${present && !isLate ? `removeAttendance('${s.id}')` : `quickToggleAttendance('${s.id}')`}">${present && !isLate ? "✓" : ""}</div>
       </div>
     </div>`;
   }).join("");
@@ -5362,13 +5486,15 @@ window.onManualSearch = () => {
       </div>`;
     }
     const isPresent = !!todayAttendance[s.id];
+    const isLateM = isPresent && !!todayLate[s.id];
     const otherClass = !visibleClasses.includes(s.classSection);
     const classBadge = classBadgeHTML(s.classSection, otherClass);
     const bad = badKeysOf(s).length > 0;
     return `<div class="result-item${bad ? " bad-data" : ""}" style="cursor:default">
       ${studentAvatarHTML(s, "result-avatar")}
       <div style="flex:1"><div class="${bad ? "bad-click" : ""}"${bad ? ` onclick="openBadFix('${s.id}')" title="بيانات خاطئة — اضغط للتصحيح"` : ""} style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">${eh(s.name)} ${classBadge}</div>${bad ? `<div class="bad-tag">🚩 ${eh(badLabelsOf(s).join("، "))}</div>` : ""}${phoneHitHTML(s, queryDigits(q))}</div>
-      <div class="check-box att-box${isPresent ? " checked" : ""}" onclick="event.stopPropagation();${isPresent ? `removeAttendance('${s.id}')` : `manualMarkAndClear('${s.id}')`}">${isPresent ? "✓" : ""}</div>
+      <div class="check-box late-box${isLateM ? " checked" : ""}" title="حضر متأخر" onclick="event.stopPropagation();${isLateM ? `removeAttendance('${s.id}')` : `manualMarkAndClear('${s.id}',true)`}">${isLateM ? "✓" : ""}</div>
+      <div class="check-box att-box${isPresent && !isLateM ? " checked" : ""}" title="حضر في الميعاد" onclick="event.stopPropagation();${isPresent && !isLateM ? `removeAttendance('${s.id}')` : `manualMarkAndClear('${s.id}')`}">${isPresent && !isLateM ? "✓" : ""}</div>
     </div>`;
   }).join("");
 };
@@ -5409,24 +5535,24 @@ window.manualMark = async (id) => {
     logActivity("تسجيل حضور", s.name);
   }
 };
-window.quickToggleAttendance = async (id) => {
+window.quickToggleAttendance = async (id, late) => {
   var _a;
-  const ok = await markPresent(id);
+  const ok = await markPresent(id, late);
   if (ok) {
     const s = allStudents.find((x) => x.id === id);
-    showToast(`✅ ${(s == null ? void 0 : s.name) || ""} — تم التسجيل`, "success");
+    showToast(`${late ? "⏰" : "✅"} ${(s == null ? void 0 : s.name) || ""} — ${late ? "حضر متأخر" : "تم التسجيل"}`, "success");
     (_a = navigator.vibrate) == null ? void 0 : _a.call(navigator, [60, 30, 60]);
-    logActivity("تسجيل حضور", (s == null ? void 0 : s.name) || "");
+    logActivity(late ? "تسجيل حضور متأخر" : "تسجيل حضور", (s == null ? void 0 : s.name) || "");
   }
 };
-window.manualMarkAndClear = async (id) => {
+window.manualMarkAndClear = async (id, late) => {
   var _a;
-  const ok = await markPresent(id);
+  const ok = await markPresent(id, late);
   if (ok) {
     const s = allStudents.find((x) => x.id === id);
-    showToast(`✅ ${s.name} — تم التسجيل`, "success");
+    showToast(`${late ? "⏰" : "✅"} ${s.name} — ${late ? "حضر متأخر" : "تم التسجيل"}`, "success");
     (_a = navigator.vibrate) == null ? void 0 : _a.call(navigator, [60, 30, 60]);
-    logActivity("تسجيل حضور", s.name);
+    logActivity(late ? "تسجيل حضور متأخر" : "تسجيل حضور", s.name);
   }
   const input = document.getElementById("manual-input");
   input.value = "";
@@ -5502,17 +5628,26 @@ window.setAttendanceFilter = (v, btn) => {
   (_a = btn.closest("details")) == null ? void 0 : _a.removeAttribute("open");
   renderFilterList();
 };
+window.setLateFilter = (v, btn) => {
+  var _a;
+  lateFilter = v;
+  document.querySelectorAll("#late-chips .filter-chip").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("late-value").textContent = btn.textContent.trim();
+  (_a = btn.closest("details")) == null ? void 0 : _a.removeAttribute("open");
+  renderFilterList();
+};
 window.renderFilterList = renderFilterList;
 function renderFilterList() {
   const cont = document.getElementById("filter-list");
-  if ((absenceFilter !== "all" || attendanceFilter !== "all") && recentAttWeeks < filterWeeks()) {
+  if ((absenceFilter !== "all" || attendanceFilter !== "all" || lateFilter !== "all") && recentAttWeeks < filterWeeks()) {
     cont.innerHTML = `<div class="loading"><div class="spinner"></div>جاري التحميل…</div>`;
     ensureRecentAttendance(filterWeeks()).then(renderFilterList).catch(() => {
       cont.innerHTML = '<div class="empty-state">تعذّر التحميل<br><button class="action-btn" style="margin-top:10px" onclick="renderFilterList()">🔄 حاول تاني</button></div>';
     });
     return;
   }
-  if ((absenceFilter !== "all" || attendanceFilter !== "all") && attIsStale() && !attRefreshBusy) {
+  if ((absenceFilter !== "all" || attendanceFilter !== "all" || lateFilter !== "all") && attIsStale() && !attRefreshBusy) {
     attRefreshBusy = true;
     ensureRecentAttendance(filterWeeks()).then(() => {
       attRefreshBusy = false;
@@ -5546,6 +5681,11 @@ function renderFilterList() {
       return !!((_a = allAttendance[d]) == null ? void 0 : _a[s.id]);
     }));
   }
+  if (lateFilter !== "all" && dates.length > 0) {
+    const n = parseInt(lateFilter);
+    const lastDates = dates.slice(-n);
+    list = list.filter((s) => lastDates.length === n && lastDates.every((d) => !!(allLate[d] && allLate[d][s.id])));
+  }
   list = [...list].sort(bdayOn.fil ? bdaySort : (a, b) => a.name.localeCompare(b.name, "ar"));
   document.getElementById("filter-count").textContent = `${list.length} مخدوم`;
   if (!list.length) {
@@ -5553,16 +5693,17 @@ function renderFilterList() {
     return;
   }
   cont.innerHTML = list.map((s) => {
-    let attCount = 0;
+    let attCount = 0, lateCount = 0;
     dates.forEach((d) => {
       var _a;
       if ((_a = allAttendance[d]) == null ? void 0 : _a[s.id]) attCount++;
+      if (allLate[d] && allLate[d][s.id]) lateCount++;
     });
     return `<div class="student-item">
       ${studentAvatarHTML(s, "s-avatar")}
       <div class="s-info">
         <div class="s-name">${eh(s.name)}</div>
-        <div class="s-sub">حضر ${attCount} مرة${s.birthDate ? " · " + bdayLabel(s) : ""}</div>
+        <div class="s-sub">حضر ${attCount} مرة${lateCount ? " · ⏰ اتأخر " + lateCount : ""}${s.birthDate ? " · " + bdayLabel(s) : ""}</div>
       </div>
       <button class="action-btn" onclick="openProfile('${s.id}')">👤 ملف</button>
       <button class="action-btn" onclick="openEditModal('${s.id}')">✏️ تعديل</button>
@@ -5897,7 +6038,7 @@ window.openProfile = (id) => {
     const p = d.split("-");
     return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
           <span style="font-size:13px;font-weight:600;color:var(--text-dim)">${p[2]}/${p[1]}/${p[0]}</span>
-          <span style="font-size:11px;background:rgba(46,204,113,0.1);border:1px solid rgba(46,204,113,0.25);color:var(--success);border-radius:5px;padding:2px 7px">✓ حاضر</span>
+          ${H && H.late && H.late[d] ? '<span class="late-badge">⏰ حضر متأخر</span>' : '<span style="font-size:11px;background:rgba(46,204,113,0.1);border:1px solid rgba(46,204,113,0.25);color:var(--success);border-radius:5px;padding:2px 7px">✓ حاضر</span>'}
         </div>`;
   }).join("")}
     </div>` : "";
@@ -6036,7 +6177,7 @@ window.closeExportModal = () => {
 window.closeExportOutside = (e) => {
   if (e.target.id === "export-modal") closeExportModal();
 };
-function buildAttSheet(expAtt) {
+function buildAttSheet(expAtt, expLate = {}) {
   const attDates = Object.keys(expAtt).sort();
   const fmt = (d) => {
     const p = d.split("-");
@@ -6045,30 +6186,48 @@ function buildAttSheet(expAtt) {
   const row1 = ["الاسم"];
   const row2 = [""];
   attDates.forEach((d) => {
-    row1.push(fmt(d));
-    row2.push("حضور");
+    row1.push(fmt(d), "");
+    row2.push("حضور", "متأخر");
   });
-  const rows = exportTargetStudents().map((s) => [s.name, ...attDates.map((d) => {
-    var _a;
-    return ((_a = expAtt[d]) == null ? void 0 : _a[s.id]) ? "✓" : "";
-  })]);
+  row1.push("إجمالي الحضور", "إجمالي التأخير");
+  row2.push("", "");
+  const rows = exportTargetStudents().map((s) => {
+    let nAtt = 0, nLate = 0;
+    const cells = [];
+    attDates.forEach((d) => {
+      const here = !!(expAtt[d] && expAtt[d][s.id]);
+      const late = here && !!(expLate[d] && expLate[d][s.id]);
+      if (here) nAtt++;
+      if (late) nLate++;
+      cells.push(here && !late ? "✓" : "", late ? "✓" : "");
+    });
+    return [s.name, ...cells, nAtt, nLate];
+  });
   const ws = XLSX.utils.aoa_to_sheet([row1, row2, ...rows]);
-  const totalCols = 1 + attDates.length;
+  const totalCols = 1 + attDates.length * 2 + 2;
   ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }];
   attDates.forEach((d, i) => {
-    const col = 1 + i;
-    ws["!merges"].push({ s: { r: 0, c: col }, e: { r: 1, c: col } });
+    const col = 1 + i * 2;
+    ws["!merges"].push({ s: { r: 0, c: col }, e: { r: 0, c: col + 1 } });
   });
-  ws["!cols"] = [{ wch: 30 }, ...attDates.map(() => ({ wch: 10 }))];
+  const tc = 1 + attDates.length * 2;
+  ws["!merges"].push({ s: { r: 0, c: tc }, e: { r: 1, c: tc } }, { s: { r: 0, c: tc + 1 }, e: { r: 1, c: tc + 1 } });
+  ws["!cols"] = [{ wch: 30 }, ...attDates.flatMap(() => [{ wch: 9 }, { wch: 9 }]), { wch: 14 }, { wch: 14 }];
   ws["!views"] = [{ rightToLeft: true }];
   const border = { top: { style: "thin", color: { rgb: "D9D9D9" } }, bottom: { style: "thin", color: { rgb: "D9D9D9" } }, left: { style: "thin", color: { rgb: "D9D9D9" } }, right: { style: "thin", color: { rgb: "D9D9D9" } } };
-  const headerStyle = { alignment: { horizontal: "center", vertical: "center", wrapText: true }, font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { patternType: "solid", fgColor: { rgb: "4472C4" } }, border };
+  const headFont = { bold: true, color: { rgb: "FFFFFF" } };
+  const headerStyle = { alignment: { horizontal: "center", vertical: "center", wrapText: true }, font: headFont, fill: { patternType: "solid", fgColor: { rgb: "4472C4" } }, border };
+  const lateHeaderStyle = { alignment: { horizontal: "center", vertical: "center", wrapText: true }, font: headFont, fill: { patternType: "solid", fgColor: { rgb: "C0392B" } }, border };
+  const greenHeaderStyle = { alignment: { horizontal: "center", vertical: "center", wrapText: true }, font: headFont, fill: { patternType: "solid", fgColor: { rgb: "1F9D5B" } }, border };
   const center = { alignment: { horizontal: "center", vertical: "center", wrapText: true }, border };
   const nameCell = { alignment: { horizontal: "right", vertical: "center" }, border };
+  const isLateCol = (c) => c >= 1 && c < tc ? (c - 1) % 2 === 1 : c === tc + 1;
+  const isOnTimeCol = (c) => c >= 1 && c < tc ? (c - 1) % 2 === 0 : false;
   for (let c = 0; c < totalCols; c++) {
     [0, 1].forEach((r) => {
       const addr = XLSX.utils.encode_cell({ r, c });
-      if (ws[addr]) ws[addr].s = headerStyle;
+      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+      ws[addr].s = r === 1 ? isLateCol(c) ? lateHeaderStyle : isOnTimeCol(c) ? greenHeaderStyle : headerStyle : headerStyle;
     });
   }
   const lastRow = rows.length + 1;
@@ -6077,8 +6236,10 @@ function buildAttSheet(expAtt) {
     const bandFill = banded ? { patternType: "solid", fgColor: { rgb: "F2F6FC" } } : null;
     for (let c = 0; c < totalCols; c++) {
       const addr = XLSX.utils.encode_cell({ r, c });
-      if (!ws[addr]) continue;
-      const base = c === 0 ? nameCell : center;
+      if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+      let base = c === 0 ? nameCell : center;
+      if (ws[addr].v === "✓" && c < tc) base = { ...base, font: { bold: true, color: { rgb: isLateCol(c) ? "C0392B" : "1F9D5B" } } };
+      if (c === tc + 1 && ws[addr].v > 0) base = { ...base, font: { bold: true, color: { rgb: "C0392B" } } };
       ws[addr].s = bandFill ? { ...base, fill: bandFill } : base;
     }
   }
@@ -6280,13 +6441,14 @@ window.runExportExcel = async () => {
   try {
     if (anyStudentPart) await ensureStudents();
     if (includeAtt) {
-      const expAtt = {};
+      const expAtt = {}, expLate = {};
       const a = { docs: await exportAttendanceDocs() };
       a.docs.forEach((x) => {
         const d = x.data();
         (expAtt[d.date] = expAtt[d.date] || {})[d.studentId] = x.id;
+        if (d.late) (expLate[d.date] = expLate[d.date] || {})[d.studentId] = true;
       });
-      XLSX.utils.book_append_sheet(wb, buildAttSheet(expAtt), "حضور");
+      XLSX.utils.book_append_sheet(wb, buildAttSheet(expAtt, expLate), "حضور");
       nameParts.push("حضور");
     }
     if (includeStudents) {
