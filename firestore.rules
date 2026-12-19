@@ -124,7 +124,15 @@ service cloud.firestore {
       allow write: if isAdmin()
         || (isApproved() && docId == 'meta'
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['studentsRev', 'studentsDelRev', 'classFieldMig']));
+                 .hasOnly(['studentsRev', 'studentsDelRev', 'classFieldMig'])
+            // العدّادات بتزيد 1 بس (increment)، وclassFieldMig بيتحط true بس — عشان محدش يرجّعها أو يبوّظها
+            && revStep('studentsRev') && revStep('studentsDelRev')
+            && request.resource.data.get('classFieldMig', true) == true);
+    }
+    function revStep(f) {
+      return request.resource.data.get(f, 0) is int
+        && request.resource.data.get(f, 0) >= resource.data.get(f, 0)
+        && request.resource.data.get(f, 0) <= resource.data.get(f, 0) + 1;
     }
 
     // ===== usage (وقت الاستخدام اليومي لكل مستخدم — للوحة التحكم) =====
