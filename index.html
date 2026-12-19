@@ -4831,7 +4831,7 @@ window.deleteWaTemplate = async (id) => {
     renderWaTemplatesList();
     showToast("اتحذفت ✓", "success");
   } catch (e) {
-    showToast(e && e.code === "permission-denied" ? "اللي كتبت الرسالة دي أو الأدمن بس يقدروا يمسحوها" : "حصل خطأ أثناء الحذف", "error");
+    showToast("حصل خطأ أثناء الحذف", "error");
     console.error(e);
   }
 };
