@@ -52,18 +52,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ===== classes (الفصول) — بتتقرا في فورم التسجيل قبل تسجيل الدخول، والأدمن بس يعدّل =====
+    // ===== classes (الفصول) — بتتقرا في خطوة 2 من التسجيل (بعد عمل الحساب)، والأدمن بس يعدّل =====
     match /classes/{classId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
     // ===== roles (الأدوار + قايمة الأسماء الجاهزة) =====
-    // القراءة مفتوحة عشان فورم التسجيل يعرض "اختار اسمك". الأدمن بس يكتب،
+    // القراءة لأي حساب مسجّل دخول (خطوة 2 من التسجيل بتعرض "اختار اسمك"). الأدمن بس يكتب،
     // وأي حساب سجّل فعلاً (عنده مستند خادمة) يقدر بس يشيل اسمه من pendingNames: من غير إضافة، وبحد أقصى 5 أسماء في الطلب
     // (الاسم الواحد ممكن يتكرر بصيغ كتابة مختلفة) — عشان حساب pending مايمسحش قايمة الأسماء كلها.
     match /roles/{roleId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
         || (hasServantDoc()
@@ -104,10 +104,13 @@ service cloud.firestore {
     // الاستعلام لازم يحتوي where('classSection','==',فصلها)
     match /messageTemplates/{id} {
       allow read: if classOk(resource.data.get('classSection', ''));
-      allow create: if classOk(request.resource.data.get('classSection', ''));
+      allow create: if classOk(request.resource.data.get('classSection', ''))
+                    && request.resource.data.get('byUid', '') == request.auth.uid;
       allow update: if classOk(resource.data.get('classSection', ''))
                     && classOk(request.resource.data.get('classSection', ''));
-      allow delete: if classOk(resource.data.get('classSection', ''));
+      // المسح: الأدمن، أو اللي كتبت الرسالة بنفسها بس
+      allow delete: if isAdmin()
+                    || (classOk(resource.data.get('classSection', '')) && resource.data.get('byUid', '') == request.auth.uid);
     }
 
     // ===== activityLog =====

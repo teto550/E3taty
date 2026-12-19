@@ -69,7 +69,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 #splash-screen{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.12),transparent 65%);}
 #splash-screen img{width:100px;height:100px;border-radius:20px;object-fit:cover;box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:splash-pulse 1.4s ease-in-out infinite;}
 @keyframes splash-pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.75;transform:scale(.96);}}
-#auth-screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.12),transparent 65%);}
+#auth-screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;padding:24px 24px calc(110px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,rgba(79,142,247,0.12),transparent 65%);}
 .auth-title{font-size:26px;font-weight:900;margin-bottom:6px;}
 .auth-sub{color:var(--text-dim);font-size:14px;margin-bottom:32px;}
 .auth-card{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;}
@@ -633,6 +633,16 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       <div id="forgot-msg" style="font-size:13px;line-height:1.7;text-align:center;margin-top:10px;display:none"></div>
     </div>
     <div id="auth-register-form" style="display:none">
+      <!-- خطوة 1: الإيميل والباسورد (بيتعمل الحساب). خطوة 2 بعد تسجيل الدخول: الفصل والاسم والبيانات
+           (عشان قايمة الفصول والأسماء متتقراش من غير حساب) -->
+      <div id="reg-step1">
+      <label class="field-label">البريد الإلكتروني</label>
+      <input type="email" id="reg-email" class="field-input" placeholder="example@gmail.com" dir="ltr">
+      <label class="field-label">كلمة المرور</label>
+      <input type="password" id="reg-pass" class="field-input" placeholder="••••••••  (8 حروف على الأقل)" dir="ltr">
+      <button class="btn-primary" id="register-step1-btn" onclick="doRegisterStep1()">التالي</button>
+      </div>
+      <div id="reg-step2" style="display:none">
       <label class="field-label">الفصل</label>
       <select class="field-select" id="reg-class" onchange="onRegClassChange()">
         <option value="">جاري تحميل الفصول…</option>
@@ -641,15 +651,13 @@ html.light .class-badge.class-a,html.light .mon-role.sup{background:rgba(var(--a
       <select class="field-select" id="reg-name-select">
         <option value="">— اختار فصلك الأول —</option>
       </select>
-      <label class="field-label">البريد الإلكتروني</label>
-      <input type="email" id="reg-email" class="field-input" placeholder="example@gmail.com" dir="ltr">
-      <label class="field-label">كلمة المرور</label>
-      <input type="password" id="reg-pass" class="field-input" placeholder="••••••••  (6 حروف على الأقل)" dir="ltr">
       <label class="field-label">رقم التليفون</label>
       <input type="tel" id="reg-phone" class="field-input" placeholder="رقم تليفونك" dir="ltr">
       <label class="field-label">العنوان</label>
       <input type="text" id="reg-address" class="field-input" placeholder="عنوانك">
       <button class="btn-primary" id="register-btn" onclick="doRegister()">تسجيل</button>
+      <button type="button" onclick="cancelRegistration()" style="display:block;width:100%;margin-top:10px;background:none;border:none;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;padding:8px">إلغاء التسجيل</button>
+      </div>
     </div>
     <div id="login-error" style="color:var(--danger);font-size:13px;text-align:center;margin-top:10px;display:none"></div>
   </div>
@@ -3287,7 +3295,70 @@ window.switchAuthTab = (which) => {
   document.getElementById("auth-login-form").style.display = which === "login" ? "block" : "none";
   document.getElementById("auth-register-form").style.display = which === "register" ? "block" : "none";
   document.getElementById("login-error").style.display = "none";
-  if (which === "register") loadRegisterClassOptions();
+  if (which === "register") showRegStep(auth.currentUser && regAwaitingDetails ? 2 : 1);
+};
+// التسجيل على خطوتين: (1) إيميل + باسورد → بيتعمل حساب Firebase Auth، (2) بعد تسجيل الدخول: الفصل والاسم والبيانات.
+// كده قايمة الفصول وأسماء pendingNames بتتقرا بس لحد عنده حساب (القواعد بتمنع القراءة من غير تسجيل دخول).
+let regAwaitingDetails = false;
+function showRegStep(n) {
+  const s1 = document.getElementById("reg-step1"), s2 = document.getElementById("reg-step2");
+  if (!s1 || !s2) return;
+  s1.style.display = n === 2 ? "none" : "block";
+  s2.style.display = n === 2 ? "block" : "none";
+  if (n === 2) loadRegisterClassOptions();
+}
+window.doRegisterStep1 = async () => {
+  const btn = document.getElementById("register-step1-btn");
+  const err = document.getElementById("login-error");
+  const email = document.getElementById("reg-email").value.trim();
+  const pass = document.getElementById("reg-pass").value;
+  err.style.display = "none";
+  if (!email || !pass) { err.textContent = "اكتب الإيميل وكلمة المرور"; err.style.display = "block"; return; }
+  if (pass.length < 8) { err.textContent = "كلمة المرور لازم تكون 8 حروف على الأقل"; err.style.display = "block"; return; }
+  btn.disabled = true;
+  btn.textContent = "جاري إنشاء الحساب…";
+  regAwaitingDetails = true;
+  explicitAuthAction = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    const isAdmin = ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(email.toLowerCase());
+    if (isAdmin) {
+      regAwaitingDetails = false;
+      if (!cred.user.emailVerified) await sendVerifyOnce(cred.user);
+      explicitAuthAction = false;
+      try { await signOut(auth); } catch (_) {}
+      err.textContent = "اتبعتلك رابط تفعيل على إيميل الأدمن. افتح الرابط وبعدين سجّل دخول بنفس الإيميل والباسورد.";
+      err.style.display = "block";
+      return;
+    }
+    showRegStep(2);
+  } catch (e) {
+    regAwaitingDetails = false;
+    explicitAuthAction = false;
+    console.error("خطأ التسجيل:", e.code, e.message, e);
+    let msg = "حصل خطأ، حاول تاني (" + (e.code || e.message || "unknown") + ")";
+    if (e.code === "auth/email-already-in-use") {
+      switchAuthTab("login");
+      document.getElementById("login-email").value = email;
+      document.getElementById("login-pass").focus();
+      msg = 'الإيميل ده كان مسجل قبل كده. لو كان حسابك اتحذف من الأدمن، ادخل هنا بنفس الباسورد اللي كنت حاطه — هيترجع طلبك لحالة "انتظار الموافقة" تلقائي.';
+    }
+    if (e.code === "auth/weak-password") msg = "كلمة المرور لازم تكون 8 حروف على الأقل";
+    if (e.code === "auth/invalid-email") msg = "الإيميل غير صحيح";
+    err.textContent = msg;
+    err.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "التالي";
+  }
+};
+// إلغاء بعد خطوة 1: بيمسح حساب Auth اللي لسه معمول (من غير مستند خادمة) عشان تقدر تسجل تاني بنفس الإيميل
+window.cancelRegistration = async () => {
+  regAwaitingDetails = false;
+  explicitAuthAction = false;
+  const u = auth.currentUser;
+  if (u) { try { await u.delete(); } catch (_) { try { await signOut(auth); } catch (__) {} } }
+  showRegStep(1);
 };
 async function loadRegisterClassOptions() {
   const sel = document.getElementById("reg-class");
@@ -3373,6 +3444,11 @@ window.doForgotPassword = async () => {
 window.doLogin = async () => {
   const btn = document.getElementById("login-btn");
   const err = document.getElementById("login-error");
+  if (!document.getElementById("login-email").value.trim() || !document.getElementById("login-pass").value) {
+    err.textContent = "اكتب الإيميل وكلمة المرور";
+    err.style.display = "block";
+    return;
+  }
   btn.disabled = true;
   btn.textContent = "جاري الدخول…";
   err.style.display = "none";
@@ -3396,64 +3472,32 @@ window.doRegister = async () => {
   const err = document.getElementById("login-error");
   const regClass = document.getElementById("reg-class").value;
   const name = document.getElementById("reg-name-select").value.trim();
-  const email = document.getElementById("reg-email").value.trim();
-  const pass = document.getElementById("reg-pass").value;
+  const user = auth.currentUser;
   const phone = document.getElementById("reg-phone").value.trim().replace(/[<>]/g, "");
   const address = document.getElementById("reg-address").value.trim().replace(/[<>]/g, "");
   err.style.display = "none";
-  if (!regClass) {
-    err.textContent = "اختار فصلك الأول";
-    err.style.display = "block";
-    return;
-  }
-  if (!name) {
-    err.textContent = "اختار اسمك من القايمة";
-    err.style.display = "block";
-    return;
-  }
-  if (!email || !pass) {
-    err.textContent = "اكتب الإيميل وكلمة المرور";
-    err.style.display = "block";
-    return;
-  }
-  if (!phone) {
-    err.textContent = "اكتب رقم تليفونك";
-    err.style.display = "block";
-    return;
-  }
+  if (!regClass) { err.textContent = "اختار فصلك الأول"; err.style.display = "block"; return; }
+  if (!name) { err.textContent = "اختار اسمك من القايمة"; err.style.display = "block"; return; }
+  if (!user) { regAwaitingDetails = false; showRegStep(1); err.textContent = "اكتب الإيميل وكلمة المرور الأول"; err.style.display = "block"; return; }
+  if (!phone) { err.textContent = "اكتب رقم تليفونك"; err.style.display = "block"; return; }
   const nameRoles = allRoles.filter((r) => !r.isAdmin && Array.isArray(r.classes) && nameVariantsIn(r, name).length);
   const matchedRoles = nameRoles.some((r) => r.classes.includes(regClass)) ? nameRoles : [];
   const matchedPerms = matchedRoles.length ? derivePermsFromRoles(matchedRoles) : { role: "servant", assignedClass: regClass, supervisorClass: "" };
   btn.disabled = true;
   btn.textContent = "جاري التسجيل…";
-  explicitAuthAction = true;
   try {
-    const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    const isAdmin = ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(email.toLowerCase());
-    if (isAdmin && !cred.user.emailVerified) {
-      await sendVerifyOnce(cred.user);
-      explicitAuthAction = false;
-      try {
-        await signOut(auth);
-      } catch (_) {
-      }
-      err.textContent = "اتبعتلك رابط تفعيل على إيميل الأدمن. افتح الرابط وبعدين سجّل دخول بنفس الإيميل والباسورد.";
-      err.style.display = "block";
-      btn.disabled = false;
-      btn.textContent = "تسجيل";
-      return;
-    }
-    await setDoc(doc(db, "servants", cred.user.uid), {
+    const email = user.email || "";
+    await setDoc(doc(db, "servants", user.uid), {
       name,
       email,
       phone,
       address,
-      assignedClass: isAdmin ? "" : matchedPerms.assignedClass,
-      supervisorClass: isAdmin ? "" : matchedPerms.supervisorClass,
+      assignedClass: matchedPerms.assignedClass,
+      supervisorClass: matchedPerms.supervisorClass,
       roleId: matchedRoles[0] ? matchedRoles[0].id : "",
       roleIds: matchedRoles.map((r) => r.id),
-      status: isAdmin ? "approved" : "pending",
-      role: isAdmin ? "admin" : matchedPerms.role,
+      status: "pending",
+      role: matchedPerms.role,
       createdAt: serverTimestamp(),
       lastActive: serverTimestamp()
     });
@@ -3464,27 +3508,16 @@ window.doRegister = async () => {
         console.error("تعذّر مسح الاسم من القايمة فورًا:", e);
       }
     }
-    if (!isAdmin) {
-      callPushWorker("/new-request");
-      sendAdminJoinEmail(cred.user.uid, name, email, classLabel(matchedPerms.assignedClass));
-    }
-    try {
-      await sendEmailVerification(cred.user);
-    } catch (_) {
-    }
+    callPushWorker("/new-request");
+    sendAdminJoinEmail(user.uid, name, email, classLabel(matchedPerms.assignedClass));
+    try { await sendEmailVerification(user); } catch (_) {}
+    regAwaitingDetails = false;
+    explicitAuthAction = false;
+    showRegStep(1);
+    await handleSignedInUser(user);
   } catch (e) {
     console.error("خطأ التسجيل:", e.code, e.message, e);
-    let msg = "حصل خطأ، حاول تاني (" + (e.code || e.message || "unknown") + ")";
-    if (e.code === "auth/email-already-in-use") {
-      switchAuthTab("login");
-      document.getElementById("login-email").value = email;
-      document.getElementById("login-pass").focus();
-      msg = 'الإيميل ده كان مسجل قبل كده. لو كان حسابك اتحذف من الأدمن، ادخل هنا بنفس الباسورد اللي كنت حاطه — هيترجع طلبك لحالة "انتظار الموافقة" تلقائي.';
-    }
-    if (e.code === "auth/weak-password") msg = "كلمة المرور لازم تكون 6 حروف على الأقل";
-    if (e.code === "auth/invalid-email") msg = "الإيميل غير صحيح";
-    explicitAuthAction = false;
-    err.textContent = msg;
+    err.textContent = "حصل خطأ، حاول تاني (" + (e.code || e.message || "unknown") + ")";
     err.style.display = "block";
   }
   btn.disabled = false;
@@ -3558,6 +3591,8 @@ onAuthStateChanged(auth, async (user) => {
     }
     stopClassesListener();
     classPicked = false;
+    regAwaitingDetails = false;
+    showRegStep(1);
     localStorage.removeItem("e3taty_stu_cache_v1");
     localStorage.removeItem("e3taty_stu_cache_v2");
     studentsLoaded = false;
@@ -3608,6 +3643,9 @@ async function handleSignedInUser(user) {
           lastActive: serverTimestamp()
         });
         snap = await getDoc(ref);
+      } else if (regAwaitingDetails) {
+        // لسه في نص التسجيل (بعد خطوة الإيميل والباسورد): نسيبها على فورم التسجيل تكمّل الفصل والاسم
+        return;
       } else if (explicitAuthAction) {
         await setDoc(ref, {
           name: user.email.split("@")[0],
@@ -4793,7 +4831,7 @@ window.deleteWaTemplate = async (id) => {
     renderWaTemplatesList();
     showToast("اتحذفت ✓", "success");
   } catch (e) {
-    showToast("حصل خطأ أثناء الحذف", "error");
+    showToast(e && e.code === "permission-denied" ? "اللي كتبت الرسالة دي أو الأدمن بس يقدروا يمسحوها" : "حصل خطأ أثناء الحذف", "error");
     console.error(e);
   }
 };
