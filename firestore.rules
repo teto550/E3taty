@@ -30,10 +30,10 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.auth.uid == uid && (
         (request.resource.data.status == 'pending'
           && request.resource.data.role == 'servant'
-          && request.resource.data.email.lower() == request.auth.token.email.lower()
-          && !('sscCount' in request.resource.data)
-          && !('meetingCount' in request.resource.data)
-          && !('prepCount' in request.resource.data))
+          // الطلب بيحمل بيانات الفورم بس: لا دور ولا مسؤولية ولا أدوار (roleIds)، وفصل واحد. الصلاحيات بتتحدد وقت القبول
+          && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'address', 'assignedClass', 'status', 'role', 'createdAt', 'lastActive'])
+          && request.resource.data.get('assignedClass', '') is string && request.resource.data.get('assignedClass', '').split(',').size() == 1
+          && request.resource.data.email.lower() == request.auth.token.email.lower())
         || (isPrimaryAdminEmail()
           && request.resource.data.status == 'approved'
           && request.resource.data.role == 'admin')
@@ -59,26 +59,28 @@ service cloud.firestore {
     }
 
     // ===== roles (الأدوار + قايمة الأسماء الجاهزة) =====
-    // القراءة لأي حساب مسجّل دخول (خطوة 2 من التسجيل بتعرض "اختار اسمك"). الأدمن بس يكتب،
-    // وأي حساب سجّل فعلاً (عنده مستند خادمة) يقدر بس يشيل اسمه من pendingNames: من غير إضافة، وبحد أقصى 5 أسماء في الطلب
-    // (الاسم الواحد ممكن يتكرر بصيغ كتابة مختلفة) — عشان حساب pending مايمسحش قايمة الأسماء كلها.
+    // القراءة لأي حساب مسجّل دخول (خطوة 2 من التسجيل بتعرض "اختار اسمك"). الأدمن بس يكتب
+    // (الاسم بيتشال من pendingNames وقت القبول، والأدمن هو اللي بيقبل).
     match /roles/{roleId} {
       allow read: if isSignedIn();
       allow create, delete: if isAdmin();
-      allow update: if isAdmin()
-        || (hasServantDoc()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingNames'])
-            && request.resource.data.pendingNames.toSet().difference(resource.data.pendingNames.toSet()).size() == 0
-            && resource.data.pendingNames.toSet().difference(request.resource.data.pendingNames.toSet()).size() <= 5);
+      allow update: if isAdmin();
     }
 
     // ===== students (المخدومين) — الخادمة تقرا وتعدّل مخدومين فصولها بس (classSection) =====
     // ممنوع تنقل مخدوم لفصل مش بتاعها. الاستعلام لازم يحتوي where('classSection','in',[فصولها]).
+    // الصورة لازم تكون صورة، و id المخدوم حروف وأرقام بس (الاتنين بيتحطوا جوه كود الصفحة)
+    function photoOk(d) {
+      return !('photo' in d) || d.photo == null || d.photo == ''
+        || (d.photo is string && d.photo.size() < 1000000 && (d.photo[0:11] == 'data:image/' || d.photo[0:8] == 'https://'));
+    }
     match /students/{id} {
       allow read: if classOk(resource.data.get('classSection', ''));
-      allow create: if classOk(request.resource.data.get('classSection', ''));
+      allow create: if classOk(request.resource.data.get('classSection', ''))
+                    && id.matches('^[A-Za-z0-9_-]{1,64}$') && photoOk(request.resource.data);
       allow update: if classOk(resource.data.get('classSection', ''))
-                    && classOk(request.resource.data.get('classSection', ''));
+                    && classOk(request.resource.data.get('classSection', ''))
+                    && (request.resource.data.get('photo', null) == resource.data.get('photo', null) || photoOk(request.resource.data));
       allow delete: if isAdmin();
     }
 
@@ -104,7 +106,7 @@ service cloud.firestore {
     // الاستعلام لازم يحتوي where('classSection','==',فصلها)
     match /messageTemplates/{id} {
       allow read: if classOk(resource.data.get('classSection', ''));
-      allow create: if classOk(request.resource.data.get('classSection', ''))
+      allow create: if id.matches('^[A-Za-z0-9_-]{1,64}$') && classOk(request.resource.data.get('classSection', ''))
                     && request.resource.data.get('byUid', '') == request.auth.uid;
       allow update: if classOk(resource.data.get('classSection', ''))
                     && classOk(request.resource.data.get('classSection', ''));

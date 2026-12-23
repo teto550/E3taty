@@ -66,6 +66,12 @@ const ADMIN_EMAIL = 'devidemele@gmail.com';
   await ok('الأدمن يعتمد حساب', ADM.doc('servants/PEND2').update({ status: 'approved' }));
   await no('الخادمة تمسح حساب', S1.doc('servants/S2').delete());
 
+  const reg = (id, d) => as(id).doc('servants/' + id).set({ name: 'n', email: id.toLowerCase() + '@x.com', phone: '010', address: 'x', assignedClass: 'c1', status: 'pending', role: 'servant', createdAt: new Date(), lastActive: new Date(), ...d });
+  await ok('الفورم كامل زي ما البرنامج بيكتبه', reg('R1', {}));
+  await no('حساب جديد يحط supervisorClass', reg('R3', { supervisorClass: 'c1,c2' }));
+  await no('حساب جديد يربط نفسه بأدوار', reg('R4', { roleIds: ['r1'], roleId: 'r1' }));
+  await no('حساب جديد يطلب كذا فصل مرة واحدة', reg('R5', { assignedClass: 'c1,c2' }));
+
   console.log('== المخدومين: كل خادمة فصولها بس');
   await ok('S1 تقرا مخدومة فصلها', S1.doc('students/k1').get());
   await no('S1 تقرا مخدومة فصل تاني', S1.doc('students/k2').get());
@@ -79,6 +85,11 @@ const ADMIN_EMAIL = 'devidemele@gmail.com';
   await no('S1 تمسح مخدومة', S1.doc('students/k1').delete());
   await ok('الأدمن يقرا أي مخدومة', ADM.doc('students/k2').get());
 
+  await ok('S1 تحط صورة', S1.doc('students/k1').update({ photo: 'data:image/jpeg;base64,AAAA' }));
+  await no('S1 تحط كلام مكان الصورة', S1.doc('students/k1').update({ photo: "x');background:url('//evil" }));
+  await ok('S1 تمسح الصورة', S1.doc('students/k1').update({ photo: '' }));
+  await no('S1 تضيف مخدوم بـ id فيه كود', S1.doc("students/a');alert(1)").set({ name: 'x', classSection: 'c1' }));
+
   console.log('== الحضور');
   await ok('S1 تسجّل حضور في فصلها باسمها', S1.doc('attendance/a2').set({ studentId: 'k1', classSection: 'c1', byUid: 'S1' }));
   await no('S1 تسجّل حضور باسم خادمة تانية', S1.doc('attendance/a3').set({ studentId: 'k1', classSection: 'c1', byUid: 'S2' }));
@@ -88,7 +99,8 @@ const ADMIN_EMAIL = 'devidemele@gmail.com';
   await ok('الأدمن يسجّل حضور الخادمات', ADM.doc('servantAttendance/x').set({ uid: 'S2' }));
 
   console.log('== قايمة الأسماء الجاهزة (roles.pendingNames)');
-  await ok('حساب مسجّل يشيل اسمه من القايمة', PEND.doc('roles/r1').update({ pendingNames: ['ب', 'ج', 'د', 'ه', 'و', 'ز'] }));
+  await no('حساب pending يشيل اسم من القايمة', PEND.doc('roles/r1').update({ pendingNames: ['ب', 'ج', 'د', 'ه', 'و', 'ز'] }));
+  await ok('الأدمن يشيل اسم من القايمة', ADM.doc('roles/r1').update({ pendingNames: ['ب', 'ج', 'د', 'ه', 'و', 'ز'] }));
   await no('حساب يضيف اسم للقايمة', S1.doc('roles/r1').update({ pendingNames: ['ب', 'ج', 'د', 'ه', 'و', 'ز', 'جديد'] }));
   await no('حساب يمسح القايمة كلها', S1.doc('roles/r1').update({ pendingNames: [] }));
   await no('حساب من غير مستند خادمة يعدّل القايمة', as('GHOST').doc('roles/r1').update({ pendingNames: ['ج'] }));

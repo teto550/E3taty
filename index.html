@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#221e38">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,7 +54,7 @@ window.addEventListener("beforeinstallprompt", function(e) {
 <link rel="apple-touch-icon" href="icon-193.png">
 <title>خدمة فتيات إعدادي</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/xlsx-0.20.3.full.min.js"></script>
 <style>
 :root {
   --bg:#0f1319; --surface:#1a2035; --surface2:#212a40;
@@ -2680,17 +2681,19 @@ function classBadgeHTML(sec, forceLabel) {
   if (!sec) return `<span class="class-badge class-none">؟ لسه متقسمش</span>`;
   const p = classPalette(sec);
   const label = forceLabel === false ? "" : classLabel(sec);
-  return `<span class="class-badge" style="background:${p.bg};border:1px solid ${p.border};color:${p.text}">${classEmoji(sec)} ${eh(label)}</span>`;
+  return `<span class="class-badge" style="background:${p.bg};border:1px solid ${p.border};color:${p.text}">${eh(classEmoji(sec))} ${eh(label)}</span>`;
 }
+// الصورة بتتحط جوه style، فلازم تكون صورة فعلًا (data:image أو لينك https) ومفيهاش علامات تقفل الـ url وتشغّل كود
+function safePhoto(p) { return typeof p === 'string' && /^(data:image\/|https:\/\/)/.test(p) && !/['"()\\\s<>]/.test(p) ? p : ''; }
 function studentAvatarHTML(s, cls) {
-  if (s.photo) return `<div class="${cls}" style="background-image:url('${s.photo}');background-size:cover;background-position:center"></div>`;
+  if (safePhoto(s.photo)) return `<div class="${cls}" style="background-image:url('${safePhoto(s.photo)}');background-size:cover;background-position:center"></div>`;
   return `<div class="${cls}">${(s.name || "؟").trim()[0] || "؟"}</div>`;
 }
 function classChipsHTML(activeId, onClickFn, opts = {}) {
   let html = "";
   if (opts.includeAll) html += `<button class="filter-chip ${activeId === "all" ? "active" : ""}" onclick="${onClickFn}('all',this)">كل الفصول</button>`;
   (opts.classes || allClasses).forEach((c) => {
-    html += `<button class="filter-chip ${activeId === c.id ? "active" : ""}" onclick="${onClickFn}('${c.id}',this)">${c.emoji || "📘"} ${c.name}</button>`;
+    html += `<button class="filter-chip ${activeId === c.id ? "active" : ""}" onclick="${onClickFn}('${c.id}',this)">${eh(c.emoji || "📘")} ${eh(c.name)}</button>`;
   });
   if (opts.includeNone) html += `<button class="filter-chip ${activeId === "none" ? "active" : ""}" onclick="${onClickFn}('none',this)">؟ لسه متقسمش</button>`;
   return html;
@@ -2698,12 +2701,12 @@ function classChipsHTML(activeId, onClickFn, opts = {}) {
 function classPickButtonsHTML(studentId, classes) {
   return (classes || allClasses).map((c) => {
     const p = classPalette(c.id);
-    return `<button class="class-pick-btn" style="border-color:${p.border};color:${p.text}" onclick="event.stopPropagation();assignClassSection('${studentId}','${c.id}')">${c.emoji || "📘"} ${c.name}</button>`;
+    return `<button class="class-pick-btn" style="border-color:${p.border};color:${p.text}" onclick="event.stopPropagation();assignClassSection('${studentId}','${c.id}')">${eh(c.emoji || "📘")} ${eh(c.name)}</button>`;
   }).join("");
 }
 function classSelectOptionsHTML(includeEmpty, emptyLabel) {
   let html = includeEmpty ? `<option value="">${emptyLabel || "— لسه متقسمش —"}</option>` : "";
-  html += allClasses.map((c) => `<option value="${c.id}">${c.emoji || "📘"} ${c.name}</option>`).join("");
+  html += allClasses.map((c) => `<option value="${c.id}">${eh(c.emoji || "📘")} ${eh(c.name)}</option>`).join("");
   return html;
 }
 async function seedDefaultClassesIfEmpty() {
@@ -2776,7 +2779,7 @@ function renderGlobalClassTabs() {
   const bar = document.getElementById("global-class-tabs");
   if (!bar) return;
   bar.innerHTML = allClasses.map((c) => {
-    return `<button class="class-tab" id="class-tab-${c.id}" onclick="switchClassTab('${c.id}',this)">${c.emoji || "📘"} ${c.name}</button>`;
+    return `<button class="class-tab" id="class-tab-${c.id}" onclick="switchClassTab('${c.id}',this)">${eh(c.emoji || "📘")} ${eh(c.name)}</button>`;
   }).join("") + (currentRole === "admin" ? `<button class="class-tab" id="class-tab-all" onclick="toggleAdminAllClasses()">🌐 كل الفصول</button>` : "");
   applyClassRestrictionUI();
   renderAdminAllChip();
@@ -3576,24 +3579,15 @@ window.doRegister = async () => {
       email,
       phone,
       address,
-      assignedClass: matchedPerms.assignedClass,
-      supervisorClass: matchedPerms.supervisorClass,
-      roleId: matchedRoles[0] ? matchedRoles[0].id : "",
-      roleIds: matchedRoles.map((r) => r.id),
+      assignedClass: regClass, // الدور وباقي الفصول بيتحددوا وقت القبول (approvalPerms)، مش من صاحبة الطلب
       status: "pending",
-      role: matchedPerms.role,
+      role: "servant",
       createdAt: serverTimestamp(),
       lastActive: serverTimestamp()
     });
-    for (const mr of matchedRoles) {
-      try {
-        await updateDoc(doc(db, "roles", mr.id), { pendingNames: arrayRemove(...nameVariantsIn(mr, name)) });
-      } catch (e) {
-        console.error("تعذّر مسح الاسم من القايمة فورًا:", e);
-      }
-    }
+    // الاسم بيفضل في قايمة الأسماء الجاهزة لحد القبول: منه الأدمن بيعرف أدوارها
     callPushWorker("/new-request");
-    sendAdminJoinEmail(user.uid, name, email, classLabel(matchedPerms.assignedClass));
+    sendAdminJoinEmail(user.uid, name, email, classLabel(regClass));
     try { await sendEmailVerification(user); } catch (_) {}
     regAwaitingDetails = false;
     explicitAuthAction = false;
@@ -4481,7 +4475,7 @@ window.handleImportFile = async (e) => {
         });
         n++;
       }
-      out.push(`👥 <b>${sh.tag}</b>: شيت بيانات مخدومين${sh.kind === "both" ? " (وفيه حضور كمان)" : ""} — ${n} صف`);
+      out.push(`👥 <b>${eh(sh.tag)}</b>: شيت بيانات مخدومين${sh.kind === "both" ? " (وفيه حضور كمان)" : ""} — ${n} صف`);
     }
     const rows = [], extraDupIds = [];
     let toUpdate = 0;
@@ -5835,7 +5829,7 @@ function renderFilterList() {
 let currentProfileId = null;
 function renderProfAvatar(s) {
   const el = document.getElementById("prof-avatar");
-  el.style.backgroundImage = s.photo ? `url('${s.photo}')` : "";
+  el.style.backgroundImage = safePhoto(s.photo) ? `url('${safePhoto(s.photo)}')` : "";
   el.innerHTML = (s.photo ? "" : `<span>${(s.name || "؟").trim()[0] || "؟"}</span>`) + `<div class="avatar-cam-badge">📷</div>`;
 }
 window.triggerProfilePhotoPick = () => openPhotoSheet(currentProfileId);
@@ -6168,10 +6162,10 @@ window.openProfile = (id) => {
         <div style="font-size:18px;flex-shrink:0">${f.icon}</div>
         <div style="flex:1">
           <div class="prof-key">${f.key}</div>
-          ${f.phone ? `<a href="tel:${f.val}" style="font-size:14px;font-weight:600;color:var(--text);text-decoration:none">${f.val}</a>` : f.link ? `<div class="prof-val" style="font-size:12px;color:var(--text-dim)">اضغط الزرار لفتح الخريطة</div>` : `<div class="prof-val">${f.val}</div>`}
+          ${f.phone ? `<a href="tel:${eh(f.val)}" style="font-size:14px;font-weight:600;color:var(--text);text-decoration:none">${eh(f.val)}</a>` : f.link ? `<div class="prof-val" style="font-size:12px;color:var(--text-dim)">اضغط الزرار لفتح الخريطة</div>` : `<div class="prof-val">${f.val}</div>`}
         </div>
         ${f.link ? `<a href="${String(f.link).replace(/"/g, "%22")}" target="_blank" rel="noopener" style="background:rgba(52,152,219,0.12);border:1px solid rgba(52,152,219,0.3);border-radius:9px;color:#3498db;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none">🗺️ افتح الخريطة</a>` : ""}
-        ${f.phone ? `<a href="tel:${f.val}" style="background:rgba(46,204,113,0.12);border:1px solid rgba(46,204,113,0.3);border-radius:9px;color:var(--success);padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none">📲 اتصل</a>
+        ${f.phone ? `<a href="tel:${eh(f.val)}" style="background:rgba(46,204,113,0.12);border:1px solid rgba(46,204,113,0.3);border-radius:9px;color:var(--success);padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none">📲 اتصل</a>
         ${s.waPhoneIndex === f.idx || s.waPhoneIndex == null && f.idx === 0 ? `<span style="background:#25D366;border:1px solid #25D366;border-radius:9px;color:#fff;padding:7px 12px;font-size:12px;font-weight:700">✅ رقم الواتساب</span>` : `<button onclick="markWaPhone('${s.id}',${f.idx})" style="background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);border-radius:9px;color:#25D366;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif">📱 اجعله رقم الواتساب</button>`}` : ""}
       </div>`).join("")}</div>` : "") + histHTML;
   document.getElementById("profile-modal").style.display = "block";
@@ -6206,7 +6200,7 @@ function exportClassChipsHTML(target, set, choices) {
   if (!set.size) return `<span style="font-size:12px;color:var(--text-dim)">مفيش فصل متحدد — دوس "إضافة فصل"</span>`;
   const chip = (label, onclick) => `<span class="filter-chip active" style="display:inline-flex;align-items:center;gap:8px">${label}<span onclick="${onclick}" style="cursor:pointer;opacity:.85;font-size:11px">✕</span></span>`;
   if (set.size >= choices.length) return chip(`🏫 كل الفصول (${choices.length})`, `clearExportClasses('${target}')`);
-  return choices.filter((c) => set.has(c.id)).map((c) => chip(`${c.emoji || "📘"} ${c.name}`, `removeExportClass('${target}','${c.id}')`)).join("");
+  return choices.filter((c) => set.has(c.id)).map((c) => chip(`${eh(c.emoji || "📘")} ${eh(c.name)}`, `removeExportClass('${target}','${c.id}')`)).join("");
 }
 function renderExportClassPicker() {
   const choices = exportClassChoices();
@@ -6254,7 +6248,7 @@ function renderExportClassPick() {
   document.getElementById("ecp-list").innerHTML = choices.map((c) => `
     <div class="servant-item" onclick="toggleExportClassPickItem('${c.id}')" style="cursor:pointer;padding:9px 12px">
       <input type="checkbox" ${set.has(c.id) ? "checked" : ""} onclick="event.stopPropagation();toggleExportClassPickItem('${c.id}')" style="width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin-left:10px">
-      <div class="s-info"><div class="s-name" style="font-size:13px">${c.emoji || "📘"} ${c.name}</div></div>
+      <div class="s-info"><div class="s-name" style="font-size:13px">${eh(c.emoji || "📘")} ${eh(c.name)}</div></div>
     </div>`).join("");
 }
 window.toggleExportClassPickItem = (id) => {
@@ -7102,7 +7096,7 @@ function servantRoleChip(s) {
   if (s.role === "supervisor") {
     const sup = supervisedClassesOf(s), all = normalizeAssignedClasses(s.assignedClass);
     const mixed = sup.length && all.some((c) => !sup.includes(c));
-    return `<span class="mon-role sup">🗝️ مسؤولة فصل${mixed ? " (" + sup.map(classLabel).join(" + ") + ")" : ""}</span>`;
+    return `<span class="mon-role sup">🗝️ مسؤولة فصل${mixed ? " (" + sup.map((c) => eh(classLabel(c))).join(" + ") + ")" : ""}</span>`;
   }
   return "";
 }
@@ -7475,6 +7469,32 @@ function startPendingRequestsListener() {
     refreshPendingUI();
   }, (err) => console.error("pending requests listener error:", err));
 }
+// ===== صلاحيات اللي بيتقبل: الأدمن هو اللي بيحددها وقت القبول، مش صاحب الطلب =====
+// الطلب نفسه بيتكتب "خادم" في فصل واحد بس (firestore.rules)، وأي دور أو مسؤولية مكتوبين فيه بنتجاهلهم. الأدوار بتيجي من قوايم الأسماء اللي الأدمن كتبها،
+// وبتتعرض على الكارت قبل القبول عشان لو حد اختار اسم مش اسمه يبان.
+function approvalPerms(s) {
+  const cls = normalizeAssignedClasses(s.assignedClass).filter(c => classById(c));
+  const named = allRoles.filter(r => !r.isAdmin && Array.isArray(r.classes) && nameVariantsIn(r, s.name || '').length);
+  const matched = named.some(r => r.classes.some(c => cls.includes(c))) ? named : [];
+  const perms = matched.length ? derivePermsFromRoles(matched) : { role: 'servant', assignedClass: cls.join(','), supervisorClass: '' };
+  return { ...perms, roleIds: matched.map(r => r.id), roleId: matched[0] ? matched[0].id : '' };
+}
+// حد مش أدمن كتب لنفسه صلاحية قبل ما القواعد الجديدة تمنع ده
+function requestTampered(s) { return !!s && ((s.role || 'servant') !== 'servant' || !!s.supervisorClass || normalizeAssignedClasses(s.assignedClass).length > 1); }
+let approvalRolesTried = false;
+function approvalNoteHTML(s) {
+  if (!rolesLoadedFlag) {
+    if (!approvalRolesTried) { approvalRolesTried = true; loadRolesOnce().then(refreshPendingUI).catch(() => {}); }
+    return '';
+  }
+  const line = (t, c) => `<div class="s-sub" style="color:var(--${c});font-weight:700;margin-top:4px;flex-basis:100%">${t}</div>`;
+  const p = approvalPerms(s), names = raw => normalizeAssignedClasses(raw).map(c => eh(classLabel(c))).join(' + ');
+  const out = [];
+  if (p.role === 'supervisor') out.push(line('⚠️ لو قبلتها هتبقى مسؤولة على: ' + names(p.supervisorClass), 'warning'));
+  else if (normalizeAssignedClasses(p.assignedClass).length > 1) out.push(line('هتاخد الفصول: ' + names(p.assignedClass), 'warning'));
+  if (requestTampered(s)) out.push(line('الطلب ده مكتوب فيه صلاحيات من صاحبها. اتأكد من الشخص نفسه قبل ما تقبل.', 'danger'));
+  return out.join('');
+}
 function canHandleRequests() {
   return currentRole === "admin" || currentRole === "supervisor" && normalizeAssignedClasses(currentSupervisorClass).length > 0;
 }
@@ -7506,8 +7526,9 @@ function renderSupPending() {
         <div class="s-name">${eh(s.name || "—")} ${s.assignedClass ? classBadgeHTML(s.assignedClass) : ""}</div>
         <div class="s-sub" dir="ltr" style="text-align:right">${eh(s.email || "")}${s.phone ? " · " + eh(s.phone) : ""}</div>
         ${s.address ? `<div class="s-sub">📍 ${eh(s.address)}</div>` : ""}
+        ${approvalNoteHTML(s)}
       </div>
-      <button class="export-btn" onclick="approveServant('${s.id}','${q(s.name)}','${ja(servantRoleIds(s).join(","))}')">✓ قبول</button>
+      <button class="export-btn" onclick="approveServant('${s.id}')">✓ قبول</button>
       <button class="del-btn" onclick="rejectServant('${s.id}','${q(s.name)}','${ja(servantRoleIds(s).join(","))}')">✕ رفض</button>
     </div>`).join("");
 }
@@ -7525,10 +7546,10 @@ function renderJoinModal() {
     const sent = s.createdAt && s.createdAt.toDate ? s.createdAt.toDate().toLocaleDateString('ar-EG') : '';
     const nm = ja(s.name || '');
     return `<div style="background:var(--surface2);border:1px solid var(--warning);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><b style="font-size:15px">${dEsc(s.name || 'بدون اسم')}</b> ${s.assignedClass ? classBadgeHTML(s.assignedClass) : ''}</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><b style="font-size:15px">${dEsc(s.name || 'بدون اسم')}</b> ${s.assignedClass ? classBadgeHTML(s.assignedClass) : ''}</div>${approvalNoteHTML(s)}
       ${row('الإيميل', s.email, true)}${row('التليفون', s.phone, true)}${row('العنوان', s.address)}${row('تاريخ الميلاد', s.dob)}${row('تاريخ الطلب', sent)}
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="export-btn" style="flex:1" onclick="approveServant('${s.id}','${nm}','${ja(servantRoleIds(s).join(','))}')">✓ قبول</button>
+        <button class="export-btn" style="flex:1" onclick="approveServant('${s.id}')">✓ قبول</button>
         <button class="del-btn" style="flex:1" onclick="rejectServant('${s.id}','${nm}','${ja(servantRoleIds(s).join(','))}')">✕ رفض</button>
       </div>
     </div>`;
@@ -7571,8 +7592,9 @@ function renderPendingList(list) {
         <div class="s-name">${eh(s.name || "—")} ${s.assignedClass ? classBadgeHTML(s.assignedClass) : ""}</div>
         <div class="s-sub" dir="ltr" style="text-align:right">${eh(s.email || "")}${s.phone ? " · " + eh(s.phone) : ""}</div>
         ${s.address ? `<div class="s-sub">📍 ${eh(s.address)}</div>` : ""}
+        ${approvalNoteHTML(s)}
       </div>
-      <button class="export-btn" onclick="approveServant('${s.id}','${ja(s.name || "")}','${ja(servantRoleIds(s).join(","))}')">✓ قبول</button>
+      <button class="export-btn" onclick="approveServant('${s.id}')">✓ قبول</button>
       <button class="del-btn" onclick="rejectServant('${s.id}','${ja(s.name || "")}','${ja(servantRoleIds(s).join(","))}')">✕ رفض</button>
     </div>`).join("");
 }
@@ -8244,38 +8266,33 @@ window.renderActivityList = async function() {
     cont.innerHTML = `<div class="empty-state">تعذّر تحميل الأنشطة</div>`;
   }
 };
-window.approveServant = async (id, name, roleIds) => {
-  if (!canHandleRequest(cachedServants.find((x) => x.id === id))) {
-    showToast("الطلب ده مش من فصولك", "error");
-    return;
-  }
-  if (!rolesLoadedFlag) {
+// القبول الفعلي (من الكارت أو من لينك الإيميل). بيرجع رسالة الغلط، أو '' لو تم.
+async function applyApproval(s) {
+  if (!rolesLoadedFlag) await loadRolesOnce();
+  for (let i = 0; i < 20 && !allClasses.length; i++) await new Promise(r => setTimeout(r, 400)); // لينك الإيميل بيفتح قبل ما الفصول تتحمّل
+  if (!rolesLoadedFlag || !allClasses.length) return 'معرفتش أحمّل الأدوار والفصول، جرّب تاني';
+  const p = approvalPerms(s), many = normalizeAssignedClasses(p.assignedClass).length > 1;
+  const patch = { status: "approved", ...p }, note = "";
+  if (p.role === "supervisor" && !confirm(`"${s.name || ""}" هتبقى مسؤولة على: ${formatAssignedClasses(p.supervisorClass)}\nمتأكد إن دي الشخص نفسه؟`)) return "ماتقبلتش";
+  try { await updateDoc(doc(db, 'servants', s.id), patch); }
+  catch (e) { console.error(e); return 'مش مسموحلك تقبل الطلب ده — لازم الأدمن'; }
+  patchServantLocal(s.id, patch);
+  callPushWorker('/servant-decision', { targetUid: s.id, decision: 'approved' });
+  // الاسم اتاخد: يتمسح من قوايم الأدوار اللي اتربط بيها
+  if (patch.roleIds && patch.roleIds.length) {
     try {
-      await loadRolesOnce();
-    } catch (e) {
-    }
-  }
-  try {
-    await updateDoc(doc(db, "servants", id), { status: "approved" });
-  } catch (e) {
-    console.error(e);
-    showToast("مش مسموحلك تقبل الطلب ده — راجع صلاحيات Firestore", "error");
-    return;
-  }
-  patchServantLocal(id, { status: "approved" });
-  callPushWorker("/servant-decision", { targetUid: id, decision: "approved" });
-  if (name && roleIds) {
-    try {
-      for (const rid of String(roleIds).split(",").filter(Boolean)) {
-        const v = nameVariantsIn(allRoles.find((x) => x.id === rid), name);
-        await updateDoc(doc(db, "roles", rid), { pendingNames: arrayRemove(...v.length ? v : [name]) });
-      }
+      for (const rid of patch.roleIds) await updateDoc(doc(db, 'roles', rid), { pendingNames: arrayRemove(...nameVariantsIn(allRoles.find(x => x.id === rid), s.name)) });
       loadRolesOnce(true);
-    } catch (e) {
-      console.error(e);
-    }
+    } catch (e) { console.error(e); }
   }
-  showToast("تم قبول الخادمة ✓", "success");
+  showToast('تم قبول الخادمة ✓' + note, 'success');
+  return '';
+}
+window.approveServant = async (id) => {
+  const s = cachedServants.find(x => x.id === id);
+  if (!s || !canHandleRequest(s)) { showToast('الطلب ده مش من فصولك', 'error'); return; }
+  const err = await applyApproval(s);
+  if (err) showToast(err, 'error');
 };
 window.rejectServant = async (id, name, roleIds) => {
   if (!canHandleRequest(cachedServants.find((x) => x.id === id))) {
@@ -8298,14 +8315,6 @@ window.rejectServant = async (id, name, roleIds) => {
     return;
   }
   patchServantLocal(id, null);
-  if (name && roleIds) {
-    try {
-      for (const rid of String(roleIds).split(",").filter(Boolean)) await updateDoc(doc(db, "roles", rid), { pendingNames: arrayUnion(name) });
-      loadRolesOnce(true);
-    } catch (e) {
-      console.error(e);
-    }
-  }
   showToast("تم رفض الطلب", "info");
 };
 window.deleteServant = async (id, name, roleIds) => {
@@ -8689,7 +8698,7 @@ function personRolesText(p) {
   return parts.length ? parts.join(" ، ") : "من غير دور";
 }
 function renderPeopleFilterChips(all) {
-  const chips = [["all", "الكل"], ["admin", "👑 أدمن"], ...allClasses.map((c) => [c.id, `${c.emoji || "📘"} ${c.name}`]), ["none", "من غير دور"]];
+  const chips = [["all", "الكل"], ["admin", "👑 أدمن"], ...allClasses.map((c) => [c.id, `${eh(c.emoji || "📘")} ${eh(c.name)}`]), ["none", "من غير دور"]];
   document.getElementById("people-filter-chips").innerHTML = chips.map(([v, l]) => `<button type="button" class="filter-chip ${peopleRoleFilter === v ? "active" : ""}" onclick="setPeopleFilter('${v}')">${escH(l)}</button>`).join("");
 }
 window.setPeopleFilter = (v) => {
@@ -9160,7 +9169,7 @@ function renderRoleClassChips() {
   }
   cont.innerHTML = allClasses.map((c) => {
     const active = editingRoleClasses.includes(c.id);
-    return `<button type="button" class="filter-chip ${active ? "active" : ""}" onclick="toggleRoleClass('${c.id}')">${c.emoji || "📘"} ${c.name}</button>`;
+    return `<button type="button" class="filter-chip ${active ? "active" : ""}" onclick="toggleRoleClass('${c.id}')">${eh(c.emoji || "📘")} ${eh(c.name)}</button>`;
   }).join("");
 }
 let roleAutoAddedIds = [];
@@ -9717,18 +9726,8 @@ async function approveFromEmailLink() {
     if (!snap.exists()) { showToast("الطلب ده مش موجود (اتقبل أو اتحذف قبل كده)", "info"); return; }
     const d = snap.data();
     if (d.status === "approved") { showToast("الطلب ده اتقبل قبل كده", "info"); return; }
-    await updateDoc(ref, { status: "approved" });
-    patchServantLocal(uid, { status: "approved" });
-    callPushWorker("/servant-decision", { targetUid: uid, decision: "approved" });
-    const rids = Array.isArray(d.roleIds) ? d.roleIds : [];
-    if (d.name && rids.length) {
-      try {
-        if (!rolesLoadedFlag) { try { await loadRolesOnce(); } catch (e) {} }
-        for (const rid of rids) { const v = nameVariantsIn(allRoles.find(x => x.id === rid), d.name); await updateDoc(doc(db, "roles", rid), { pendingNames: arrayRemove(...(v.length ? v : [d.name])) }); }
-        loadRolesOnce(true);
-      } catch (e) { console.error(e); }
-    }
-    showToast("✅ تم قبول " + (d.name || "الطلب") + " من لينك الإيميل", "success");
+    const err = await applyApproval({ id: uid, ...d });
+    if (err) showToast(err, 'error');
   } catch (e) {
     console.error(e);
     showToast("تعذّر قبول الطلب من اللينك — اقبله من تاب الطلبات", "error");
